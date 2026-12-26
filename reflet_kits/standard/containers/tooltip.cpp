@@ -14,7 +14,7 @@ namespace reflet {
         .cornerRadius(corner_radius_)
         .surfaceColor(surface_color_, border_color_, border_width_)
         .shadow(10.0f, Color(0, 0, 0, 100))
-        .title("FormaTooltip");
+        .title("RefletTooltip");
   }
 
   SystemTooltip::~SystemTooltip() noexcept {

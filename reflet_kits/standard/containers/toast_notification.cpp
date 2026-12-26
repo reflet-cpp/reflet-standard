@@ -316,7 +316,7 @@ namespace reflet {
         desc.focusable = false;
         desc.always_on_top = true;
         desc.auto_dismiss_outside = false;
-        desc.title = "FormaToasts";
+        desc.title = "RefletToasts";
         const PopupHandle handle = b->openPopup(this, desc);
         if (handle != kInvalidPopupHandle) {
           popup_handle_ = handle;
