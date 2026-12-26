@@ -1,0 +1,12 @@
+schema = 1
+id = "standard"
+name = "Standard"
+version = "1.0.0"
+kind = "external"
+description = "Default desktop controls, containers, shell popups, virtualized data views, and charts"
+repo = "https://github.com/reflet-cpp/reflet-standard.git"
+cmake_target = "Reflet::Kit::Standard"
+cmake_package = "RefletKitStandard"
+headers_prefix = "reflet_kits/standard"
+min_reflet_abi = 1
+depends = ["Reflet::Kit::Foundation", "Reflet::Ui", "Reflet::Graphics", "Reflet::Platform"]
