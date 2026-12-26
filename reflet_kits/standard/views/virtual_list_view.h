@@ -239,7 +239,7 @@ namespace reflet {
     static constexpr uint64_t kDoubleClickWindowMs = 400;
     static constexpr float kDoubleClickDistSq = 36.0f;
 
-    static void onVScroll(float pos, void* user_data) noexcept;
+    void onVScroll(float pos) noexcept;
 
     [[nodiscard]] float totalContentHeight() const noexcept;
     [[nodiscard]] float contentWidth() const noexcept;

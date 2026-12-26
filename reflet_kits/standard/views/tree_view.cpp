@@ -8,17 +8,15 @@ namespace reflet {
 
   TreeView::TreeView() noexcept {
     accessibleRole(AccessibleRole::Container);
-    v_scroll_bar_.setScrollCallback(&TreeView::onVScroll, this);
+    v_scroll_bar_.setScrollCallback(ScrollBar::ScrollCallback::bind<&TreeView::onVScroll>(this));
     v_scroll_bar_.setFlushEdge(true);
   }
 
-  void TreeView::onVScroll(float pos, void* user_data) noexcept {
-    if (auto* self = static_cast<TreeView*>(user_data)) {
-      const float clamped = std::clamp(pos, 0.0f, self->maxScrollY());
-      if (self->scroll_y_ != clamped) {
-        self->scroll_y_ = clamped;
-        self->redraw();
-      }
+  void TreeView::onVScroll(float pos) noexcept {
+    const float clamped = std::clamp(pos, 0.0f, maxScrollY());
+    if (scroll_y_ != clamped) {
+      scroll_y_ = clamped;
+      redraw();
     }
   }
 

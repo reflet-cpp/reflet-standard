@@ -214,7 +214,7 @@ namespace reflet {
     static constexpr float kPaddingX = 8.0f;
     static constexpr float kChevronSize = 16.0f;
 
-    static void onVScroll(float pos, void* user_data) noexcept;
+    void onVScroll(float pos) noexcept;
 
     [[nodiscard]] TreeNode* findNodeMut(TreeNodeId id) noexcept;
     [[nodiscard]] NodeLinks& linksMut(TreeNodeId id) noexcept;

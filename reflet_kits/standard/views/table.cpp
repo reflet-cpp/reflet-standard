@@ -12,29 +12,25 @@ namespace reflet {
 
   Table::Table() noexcept {
     accessibleRole(AccessibleRole::Container);
-    v_scroll_bar_.setScrollCallback(&Table::onVScroll, this);
+    v_scroll_bar_.setScrollCallback(ScrollBar::ScrollCallback::bind<&Table::onVScroll>(this));
     v_scroll_bar_.setFlushEdge(true);
-    h_scroll_bar_.setScrollCallback(&Table::onHScroll, this);
+    h_scroll_bar_.setScrollCallback(ScrollBar::ScrollCallback::bind<&Table::onHScroll>(this));
     h_scroll_bar_.setFlushEdge(true);
   }
 
-  void Table::onVScroll(float pos, void* user_data) noexcept {
-    if (auto* self = static_cast<Table*>(user_data)) {
-      const float clamped = std::clamp(pos, 0.0f, self->maxScrollY());
-      if (self->scroll_y_ != clamped) {
-        self->scroll_y_ = clamped;
-        self->redraw();
-      }
+  void Table::onVScroll(float pos) noexcept {
+    const float clamped = std::clamp(pos, 0.0f, maxScrollY());
+    if (scroll_y_ != clamped) {
+      scroll_y_ = clamped;
+      redraw();
     }
   }
 
-  void Table::onHScroll(float pos, void* user_data) noexcept {
-    if (auto* self = static_cast<Table*>(user_data)) {
-      const float clamped = std::clamp(pos, 0.0f, self->maxScrollX());
-      if (self->scroll_x_ != clamped) {
-        self->scroll_x_ = clamped;
-        self->redraw();
-      }
+  void Table::onHScroll(float pos) noexcept {
+    const float clamped = std::clamp(pos, 0.0f, maxScrollX());
+    if (scroll_x_ != clamped) {
+      scroll_x_ = clamped;
+      redraw();
     }
   }
 

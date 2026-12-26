@@ -94,20 +94,18 @@ namespace reflet {
 
   VirtualListView::VirtualListView() noexcept {
     accessibleRole(AccessibleRole::Container);
-    v_scroll_bar_.setScrollCallback(&VirtualListView::onVScroll, this);
+    v_scroll_bar_.setScrollCallback(ScrollBar::ScrollCallback::bind<&VirtualListView::onVScroll>(this));
     v_scroll_bar_.setFlushEdge(true);
   }
 
   VirtualListView::~VirtualListView() noexcept = default;
 
-  void VirtualListView::onVScroll(float pos, void* user_data) noexcept {
-    if (auto* self = static_cast<VirtualListView*>(user_data)) {
-      self->stopFling();
-      const float clamped = std::clamp(pos, 0.0f, self->maxScrollY());
-      if (self->scroll_y_ != clamped) {
-        self->scroll_y_ = clamped;
-        self->redraw();
-      }
+  void VirtualListView::onVScroll(float pos) noexcept {
+    stopFling();
+    const float clamped = std::clamp(pos, 0.0f, maxScrollY());
+    if (scroll_y_ != clamped) {
+      scroll_y_ = clamped;
+      redraw();
     }
   }
 

@@ -245,8 +245,8 @@ namespace reflet {
     static constexpr float kCellPadX = 10.0f;
     static constexpr float kResizeHandleHalfWidth = 4.0f;
 
-    static void onVScroll(float pos, void* user_data) noexcept;
-    static void onHScroll(float pos, void* user_data) noexcept;
+    void onVScroll(float pos) noexcept;
+    void onHScroll(float pos) noexcept;
 
     [[nodiscard]] TableColumn& columnMut(std::size_t index) noexcept;
     [[nodiscard]] const TableColumn& columnAt(std::size_t index) const noexcept;
