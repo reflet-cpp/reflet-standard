@@ -96,7 +96,11 @@ namespace reflet {
   }
 
   TrayMenuWidget& TrayMenuWidget::font(const Font& font) noexcept {
-    font_ = font;
+    if (font_override_) {
+      *font_override_ = font;
+    } else {
+      static_cast<void>(font_override_.ensure(font));
+    }
     redraw();
     return *this;
   }
@@ -399,7 +403,7 @@ namespace reflet {
       canvas.edgeStripe(bounds_, stripe_side_, stripe_width_, stripe_color_, stripe_glow_radius_, corner_radius_);
     }
 
-    Font draw_font = font_;
+    Font draw_font = font_override_ ? *font_override_ : Font{13.0f};
     Font small_font(draw_font.atlas(), std::max(10.0f, draw_font.size() - 1.5f));
     detail::bindFontPairAtlas(canvas, draw_font, small_font);
 

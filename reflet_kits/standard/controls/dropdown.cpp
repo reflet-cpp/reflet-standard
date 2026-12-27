@@ -135,7 +135,7 @@ namespace reflet {
         border_w = 1.0f;
       }
     }
-    Font& active_font = resolvedFont();
+    Font active_font = resolvedFont();
 
     const float prog = open_animated_ ? open_progress_ : (open ? 1.0f : 0.0f);
     const Bounds pb = popupBounds();

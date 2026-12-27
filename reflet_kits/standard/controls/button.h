@@ -5,6 +5,7 @@
 /// @ingroup reflet_widgets_controls
 
 #include <reflet_base/base/callback.h>
+#include <reflet_base/memory/lazy_slot.h>
 #include <reflet_base/base/compiler_features.h>
 #if defined(__has_include) && __has_include(<reflet_base/base/state_machine.h>)
 #include <reflet_base/base/state_machine.h>
@@ -224,8 +225,11 @@ namespace reflet {
 
     /// @brief Assigns the atlas-backed font used to render the label.
     Button& font(const Font& font) noexcept {
-      font_ = font;
-      has_explicit_font_ = true;
+      if (font_override_) {
+        *font_override_ = font;
+      } else {
+        static_cast<void>(font_override_.ensure(font));
+      }
       redraw();
       return *this;
     }
@@ -310,13 +314,14 @@ namespace reflet {
       }
       return true;
     }
-    [[nodiscard]] Font& resolvedFont() const noexcept {
-      if (!has_explicit_font_) {
-        if (const Font* env_font = Environment::find<env::FontKey>(this); env_font != nullptr && env_font->valid()) {
-          font_ = *env_font;
-        }
+    [[nodiscard]] Font resolvedFont() const noexcept {
+      if (font_override_) {
+        return *font_override_;
       }
-      return font_;
+      if (const Font* env_font = Environment::find<env::FontKey>(this); env_font != nullptr && env_font->valid()) {
+        return *env_font;
+      }
+      return Font{13.0f};
     }
     void syncStateFromPressable() noexcept;
     [[nodiscard]] bool isStateEnabled() const noexcept {
@@ -332,7 +337,7 @@ namespace reflet {
 
     std::string_view label_;
     ButtonStyle style_{ButtonStyle::Primary};
-    mutable Font font_{13.0f};
+    mutable LazyPtr<Font> font_override_{};
     mutable TextCacheHandle label_cache_{};
     REFLET_ANNOTATE(ThemeBinding{"accent"}) Color bg_color_ { palette::kAccentPrimary };
     REFLET_ANNOTATE(ThemeBinding{"accent_hover"}) Color hover_color_ { palette::kAccentPrimaryHover };
@@ -350,7 +355,6 @@ namespace reflet {
     VerticalAlignment valign_{VerticalAlignment::Center};
     bool has_active_colors_{false};
     bool has_explicit_theme_{false};
-    bool has_explicit_font_{false};
     bool is_active_{false};
     ButtonState state_{ButtonState::Idle};
     PressableState pressable_{};

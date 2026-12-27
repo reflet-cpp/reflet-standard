@@ -5,6 +5,7 @@
 /// @ingroup reflet_widgets_controls
 
 #include <reflet_base/base/callback.h>
+#include <reflet_base/memory/lazy_slot.h>
 #include <reflet_graphics/color/color.h>
 #include <reflet_graphics/color/theme.h>
 #include <reflet_graphics/typography/font/font.h>
@@ -121,8 +122,11 @@ namespace reflet {
 
     /// @brief Sets the font used for the selected value and popup option labels.
     Dropdown& font(const Font& font) noexcept {
-      font_ = font;
-      has_explicit_font_ = true;
+      if (font_override_) {
+        *font_override_ = font;
+      } else {
+        static_cast<void>(font_override_.ensure(font));
+      }
       redraw();
       return *this;
     }
@@ -239,13 +243,14 @@ namespace reflet {
       }
       return true;
     }
-    [[nodiscard]] Font& resolvedFont() const noexcept {
-      if (!has_explicit_font_) {
-        if (const Font* env_font = Environment::find<env::FontKey>(this); env_font != nullptr && env_font->valid()) {
-          font_ = *env_font;
-        }
+    [[nodiscard]] Font resolvedFont() const noexcept {
+      if (font_override_) {
+        return *font_override_;
       }
-      return font_;
+      if (const Font* env_font = Environment::find<env::FontKey>(this); env_font != nullptr && env_font->valid()) {
+        return *env_font;
+      }
+      return Font{12.0f};
     }
     void pushOption(std::string_view label) noexcept {
       if (option_count_ < kInlineOptions) {
@@ -274,7 +279,7 @@ namespace reflet {
     std::size_t option_count_{0};
     SelectionListState selection_{};
 
-    mutable Font font_{12.0f};
+    mutable LazyPtr<Font> font_override_{};
     mutable TextCacheHandle selected_cache_{};
     mutable std::array<TextCacheHandle, kInlineOptions> option_caches_{};
     mutable std::vector<TextCacheHandle> overflow_caches_{};
@@ -290,7 +295,6 @@ namespace reflet {
     float item_height_{30.0f};
 
     bool has_explicit_theme_{false};
-    bool has_explicit_font_{false};
     bool is_hovered_{false};
     bool dual_chevrons_{false};
     float open_progress_{0.0f};

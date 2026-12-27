@@ -5,6 +5,7 @@
 /// @ingroup reflet_widgets_system
 
 #include <reflet_base/base/callback.h>
+#include <reflet_base/memory/lazy_slot.h>
 #include <reflet_graphics/canvas/canvas.h>
 #include <reflet_graphics/color/color.h>
 #include <reflet_graphics/color/theme.h>
@@ -151,10 +152,19 @@ namespace reflet {
 
     /// @brief Sets the body and title fonts used for standard toast cards.
     ToastNotificationCenter& font(const Font& body, const Font& title = Font{13.0f}) noexcept {
-      body_font_ = body;
-      title_font_ = title;
-      if (title_font_.atlas() == nullptr && body.atlas() != nullptr) {
-        title_font_.setAtlas(body.atlas());
+      Font resolved_title = title;
+      if (resolved_title.atlas() == nullptr && body.atlas() != nullptr) {
+        resolved_title.setAtlas(body.atlas());
+      }
+      if (body_font_override_) {
+        *body_font_override_ = body;
+      } else {
+        static_cast<void>(body_font_override_.ensure(body));
+      }
+      if (title_font_override_) {
+        *title_font_override_ = resolved_title;
+      } else {
+        static_cast<void>(title_font_override_.ensure(resolved_title));
       }
       redraw();
       return *this;
@@ -280,8 +290,8 @@ namespace reflet {
 
     Bounds last_overlay_rect_{};
 
-    mutable Font title_font_{13.5f};
-    mutable Font body_font_{12.0f};
+    mutable LazyPtr<Font> title_font_override_{};
+    mutable LazyPtr<Font> body_font_override_{};
     mutable std::array<TextCacheHandle, kMaxToasts> title_caches_{};
     mutable std::array<TextCacheHandle, kMaxToasts> action_caches_{};
 

@@ -5,6 +5,7 @@
 /// @ingroup reflet_widgets_controls
 
 #include <reflet_base/base/callback.h>
+#include <reflet_base/memory/lazy_slot.h>
 #include <reflet_graphics/animation/easing.h>
 #include <reflet_graphics/color/color.h>
 #include <reflet_graphics/color/theme.h>
@@ -88,8 +89,11 @@ namespace reflet {
 
     /// @brief Sets the font used for the optional adjacent label.
     Toggle& font(const Font& font) noexcept {
-      font_ = font;
-      has_explicit_font_ = true;
+      if (font_override_) {
+        *font_override_ = font;
+      } else {
+        static_cast<void>(font_override_.ensure(font));
+      }
       redraw();
       return *this;
     }
@@ -207,20 +211,21 @@ namespace reflet {
       }
       return true;
     }
-    [[nodiscard]] Font& resolvedFont() const noexcept {
-      if (!has_explicit_font_) {
-        if (const Font* env_font = Environment::find<env::FontKey>(this); env_font != nullptr && env_font->valid()) {
-          font_ = *env_font;
-        }
+    [[nodiscard]] Font resolvedFont() const noexcept {
+      if (font_override_) {
+        return *font_override_;
       }
-      return font_;
+      if (const Font* env_font = Environment::find<env::FontKey>(this); env_font != nullptr && env_font->valid()) {
+        return *env_font;
+      }
+      return Font{13.0f};
     }
 
     ToggleableState state_{};
     ToggleStyle style_{ToggleStyle::CutoutSwitch};
 
     std::string_view label_{};
-    mutable Font font_{13.0f};
+    mutable LazyPtr<Font> font_override_{};
     mutable TextCacheHandle label_cache_{};
 
     Color on_color_{palette::kAccentPrimary};
@@ -235,7 +240,6 @@ namespace reflet {
     float thumb_inset_{5.0f};
 
     bool has_explicit_theme_{false};
-    bool has_explicit_font_{false};
     ChangeCallback on_change_{};
   };
 

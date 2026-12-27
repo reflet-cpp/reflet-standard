@@ -426,7 +426,8 @@ namespace reflet {
 
   void TreeView::draw(Canvas& canvas) {
     bool use_clip = false;
-    if (!detail::beginVirtualDataDraw(visible_, canvas, font_, bounds_, corner_radius_, bg_color_, border_color_,
+    Font active_font = font_override_ ? *font_override_ : Font{13.0f};
+    if (!detail::beginVirtualDataDraw(visible_, canvas, active_font, bounds_, corner_radius_, bg_color_, border_color_,
                                       border_width_, use_clip)) {
       return;
     }
@@ -482,7 +483,7 @@ namespace reflet {
           canvas.noBorder()
               .noShadow()
               .color(selected ? selected_text_color_ : text_color_)
-              .pooledText(rowCacheAt(i), node->label, font_, text_b, Alignment::Left, WrapMode::None, true,
+              .pooledText(rowCacheAt(i), node->label, active_font, text_b, Alignment::Left, WrapMode::None, true,
                           VerticalAlignment::Center);
         }
       }

@@ -183,9 +183,11 @@ namespace reflet {
       if (item.kind == ItemKind::Submenu || item.shortcut_len > 0) {
         has_trailing_col = true;
       }
-      const float lw = detail::measureControlLabelWidth(item.labelView(), font_);
+      Font label_font = font_override_ ? *font_override_ : Font{13.0f};
+      Font shortcut_font(label_font.atlas(), std::max(10.0f, label_font.size() - 1.5f));
+      const float lw = detail::measureControlLabelWidth(item.labelView(), label_font);
       const float sw = item.shortcut_len > 0
-                           ? (detail::measureControlLabelWidth(item.shortcutView(), shortcut_font_) + 20.0f)
+                           ? (detail::measureControlLabelWidth(item.shortcutView(), shortcut_font) + 20.0f)
                            : (item.kind == ItemKind::Submenu ? 22.0f : 0.0f);
       const float leading_w = has_toggle_col ? 22.0f : 0.0f;
       const float row_w = (card_padding_ * 2.0f) + 20.0f + leading_w + lw + sw;
@@ -529,7 +531,9 @@ namespace reflet {
     if (!visible_) {
       return;
     }
-    detail::bindFontPairAtlas(canvas, font_, shortcut_font_);
+    Font label_font = font_override_ ? *font_override_ : Font{13.0f};
+    Font shortcut_font(label_font.atlas(), std::max(10.0f, label_font.size() - 1.5f));
+    detail::bindFontPairAtlas(canvas, label_font, shortcut_font);
     if (!external_tick_) {
       constexpr float kFallbackDt = 1.0f / 60.0f;
       if (stepHoverAnimation(kFallbackDt)) {
@@ -595,13 +599,13 @@ namespace reflet {
       const float right_reserve = item.kind == ItemKind::Submenu ? 24.0f : (item.shortcut_len > 0 ? 72.0f : 10.0f);
       const Bounds label_b(rb.x + text_inset_left, rb.y, std::max(0.0f, rb.width - text_inset_left - right_reserve),
                            rb.height);
-      canvas.color(fg).pooledText(labelCacheAt(i), item.labelView(), font_, label_b, Alignment::Left, WrapMode::None,
-                                  true, VerticalAlignment::Center);
+      canvas.color(fg).pooledText(labelCacheAt(i), item.labelView(), label_font, label_b, Alignment::Left,
+                                  WrapMode::None, true, VerticalAlignment::Center);
 
       if (item.shortcut_len > 0) {
         const Bounds sc_b(rb.x + text_inset_left, rb.y, std::max(0.0f, rb.width - text_inset_left - 10.0f), rb.height);
         canvas.color(is_hovered ? fg.withAlpha(0.8f) : muted_color_)
-            .pooledText(shortcutCacheAt(i), item.shortcutView(), shortcut_font_, sc_b, Alignment::Right, WrapMode::None,
+            .pooledText(shortcutCacheAt(i), item.shortcutView(), shortcut_font, sc_b, Alignment::Right, WrapMode::None,
                         true, VerticalAlignment::Center);
       } else if (item.kind == ItemKind::Submenu) {
         const float cx = rb.right() - 12.0f;

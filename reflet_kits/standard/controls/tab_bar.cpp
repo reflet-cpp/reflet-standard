@@ -185,8 +185,11 @@ namespace reflet {
   }
 
   TabBar& TabBar::setFont(const Font& font) noexcept {
-    font_ = font;
-    has_explicit_font_ = true;
+    if (font_override_) {
+      *font_override_ = font;
+    } else {
+      static_cast<void>(font_override_.ensure(font));
+    }
     invalidateWidths();
     redraw();
     return *this;
@@ -221,7 +224,7 @@ namespace reflet {
   }
 
   void TabBar::ensureTabWidths() const noexcept {
-    Font& active_font = resolvedFont();
+    Font active_font = resolvedFont();
     const float fsize = active_font.size();
     const FontAtlas* fatlas = active_font.atlas();
     if (!widths_dirty_ && cached_font_size_ == fsize && cached_font_atlas_ == fatlas) {
@@ -390,7 +393,7 @@ namespace reflet {
         close_hover_col = th->text_primary.withAlpha(light ? 0.12f : 0.14f);
       }
     }
-    Font& active_font = resolvedFont();
+    Font active_font = resolvedFont();
 
     canvas.noBorder().noShadow().color(bg_col).rect(bounds_);
     if (border_col.a() > 0) {

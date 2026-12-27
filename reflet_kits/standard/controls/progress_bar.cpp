@@ -99,8 +99,11 @@ namespace reflet {
   }
 
   ProgressBar& ProgressBar::setFont(const Font& font) noexcept {
-    font_ = font;
-    has_explicit_font_ = true;
+    if (font_override_) {
+      *font_override_ = font;
+    } else {
+      static_cast<void>(font_override_.ensure(font));
+    }
     redraw();
     return *this;
   }
@@ -143,7 +146,7 @@ namespace reflet {
         text_col = th->text_primary;
       }
     }
-    Font& active_font = resolvedFont();
+    Font active_font = resolvedFont();
 
     canvas.noBorder().noShadow();
 

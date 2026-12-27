@@ -5,6 +5,7 @@
 /// @ingroup reflet_widgets_data
 
 #include <reflet_base/base/callback.h>
+#include <reflet_base/memory/lazy_slot.h>
 #include <reflet_graphics/canvas/canvas.h>
 #include <reflet_graphics/color/color.h>
 #include <reflet_graphics/color/theme.h>
@@ -142,7 +143,11 @@ namespace reflet {
 
     /// @brief Sets the font used for node label rendering.
     TreeView& setFont(const Font& font) noexcept {
-      font_ = font;
+      if (font_override_) {
+        *font_override_ = font;
+      } else {
+        static_cast<void>(font_override_.ensure(font));
+      }
       redraw();
       return *this;
     }
@@ -266,7 +271,7 @@ namespace reflet {
     float indent_width_{kDefaultIndentWidth};
     float scroll_y_{0.0f};
 
-    mutable Font font_{13.0f};
+    mutable LazyPtr<Font> font_override_{};
     Color bg_color_{palette::kSurfacePanel};
     Color hover_bg_color_{palette::kSurfaceHover};
     Color selected_bg_color_{palette::kAccentPrimary.withAlpha(0.20f)};

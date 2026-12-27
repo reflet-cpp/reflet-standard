@@ -13,10 +13,11 @@ namespace reflet {
       return;
     }
 
-    const float fsize = font_.size();
-    const FontAtlas* fatlas = font_.atlas();
+    Font active_font = font_override_ ? *font_override_ : Font{12.0f};
+    const float fsize = active_font.size();
+    const FontAtlas* fatlas = active_font.atlas();
     if (label_width_dirty_ || cached_font_size_ != fsize || cached_font_atlas_ != fatlas) {
-      label_width_ = measureUtf8Width(font_, label_);
+      label_width_ = measureUtf8Width(active_font, label_);
       cached_font_size_ = fsize;
       cached_font_atlas_ = fatlas;
       label_width_dirty_ = false;
@@ -35,7 +36,7 @@ namespace reflet {
     }
 
     canvas.color(text_color_)
-        .pooledText(label_cache_, label_, font_, bounds_, Alignment::Center, WrapMode::None, true,
+        .pooledText(label_cache_, label_, active_font, bounds_, Alignment::Center, WrapMode::None, true,
                     VerticalAlignment::Center);
   }
 

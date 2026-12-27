@@ -5,6 +5,7 @@
 /// @ingroup reflet_widgets_controls
 
 #include <reflet_base/base/callback.h>
+#include <reflet_base/memory/lazy_slot.h>
 #include <reflet_graphics/color/color.h>
 #include <reflet_graphics/color/theme.h>
 #include <reflet_graphics/typography/font/font.h>
@@ -128,13 +129,14 @@ namespace reflet {
     void onEvent(const KeyEvent& event) override;
 
    private:
-    [[nodiscard]] Font& resolvedFont() const noexcept {
-      if (!has_explicit_font_) {
-        if (const Font* env_font = Environment::find<env::FontKey>(this); env_font != nullptr && env_font->valid()) {
-          font_ = *env_font;
-        }
+    [[nodiscard]] Font resolvedFont() const noexcept {
+      if (font_override_) {
+        return *font_override_;
       }
-      return font_;
+      if (const Font* env_font = Environment::find<env::FontKey>(this); env_font != nullptr && env_font->valid()) {
+        return *env_font;
+      }
+      return Font{13.0f};
     }
     [[nodiscard]] TabItem& mutableTabAt(std::size_t index) noexcept;
     [[nodiscard]] TextCacheHandle& tabCacheAt(std::size_t index) const noexcept;
@@ -169,9 +171,8 @@ namespace reflet {
     std::size_t hovered_close_{kNoIndex};
     SelectionListState selection_{};
     bool has_explicit_theme_{false};
-    bool has_explicit_font_{false};
 
-    mutable Font font_{13.0f};
+    mutable LazyPtr<Font> font_override_{};
     float tab_height_{34.0f};
     float tab_min_width_{72.0f};
     float scroll_offset_{0.0f};

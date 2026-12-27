@@ -88,20 +88,22 @@ namespace reflet {
       return Point(cw + padding_.horizontal(), ch + padding_.vertical());
     }
 
-    const float title_w = title_len_ > 0 ? measureLineWidth(title(), title_font_) : 0.0f;
-    const float text_w = text_len_ > 0 ? measureLineWidth(text(), body_font_) : 0.0f;
+    Font title_font = title_font_override_ ? *title_font_override_ : Font{13.0f};
+    Font body_font = body_font_override_ ? *body_font_override_ : Font{12.0f};
+    const float title_w = title_len_ > 0 ? measureLineWidth(title(), title_font) : 0.0f;
+    const float text_w = text_len_ > 0 ? measureLineWidth(text(), body_font) : 0.0f;
     const float inner_max_w = std::max(40.0f, max_width_ - padding_.horizontal());
     const float content_w = std::min(inner_max_w, std::max(title_w, text_w));
 
     float content_h = 0.0f;
     if (title_len_ > 0) {
-      content_h += title_font_.valid() ? title_font_.lineHeight() : (title_font_.size() * 1.25f);
+      content_h += title_font.valid() ? title_font.lineHeight() : (title_font.size() * 1.25f);
     }
     if (title_len_ > 0 && text_len_ > 0) {
       content_h += 3.0f;
     }
     if (text_len_ > 0) {
-      content_h += estimateWrappedHeight(text(), body_font_, std::max(content_w, 40.0f));
+      content_h += estimateWrappedHeight(text(), body_font, std::max(content_w, 40.0f));
     }
 
     const float total_w = std::max(48.0f, content_w + padding_.horizontal());
@@ -199,7 +201,9 @@ namespace reflet {
     if (!visible_) {
       return;
     }
-    detail::bindFontPairAtlas(canvas, title_font_, body_font_);
+    Font title_font = title_font_override_ ? *title_font_override_ : Font{13.0f};
+    Font body_font = body_font_override_ ? *body_font_override_ : Font{12.0f};
+    detail::bindFontPairAtlas(canvas, title_font, body_font);
 
     if (parent_ != &popover_) {
       detail::drawSurfaceCard(canvas, bounds_, corner_radius_, surface_color_, border_color_, border_width_, 10.0f,
@@ -215,10 +219,10 @@ namespace reflet {
     float cur_y = inner.y;
 
     if (title_len_ > 0) {
-      const float th = title_font_.valid() ? title_font_.lineHeight() : (title_font_.size() * 1.25f);
+      const float th = title_font.valid() ? title_font.lineHeight() : (title_font.size() * 1.25f);
       const Bounds tb(inner.x, cur_y, inner.width, th);
       canvas.color(title_color_)
-          .pooledText(title_cache_, title(), title_font_, tb, Alignment::Left, WrapMode::None, true,
+          .pooledText(title_cache_, title(), title_font, tb, Alignment::Left, WrapMode::None, true,
                       VerticalAlignment::Top);
       cur_y += th + 3.0f;
     }
@@ -227,7 +231,7 @@ namespace reflet {
       const float rem_h = std::max(0.0f, inner.bottom() - cur_y);
       const Bounds body_b(inner.x, cur_y, inner.width, rem_h);
       canvas.color(text_color_)
-          .text(text(), body_font_, body_b, Alignment::Left, WrapMode::Word, false, VerticalAlignment::Top);
+          .text(text(), body_font, body_b, Alignment::Left, WrapMode::Word, false, VerticalAlignment::Top);
     }
   }
 

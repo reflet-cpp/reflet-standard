@@ -4,6 +4,7 @@
 /// @brief Zero-allocation continuous, segmented, and indeterminate progress bar widget.
 /// @ingroup reflet_widgets_controls
 
+#include <reflet_base/memory/lazy_slot.h>
 #include <reflet_graphics/color/color.h>
 #include <reflet_graphics/color/theme.h>
 #include <reflet_graphics/typography/font/font.h>
@@ -92,13 +93,14 @@ namespace reflet {
     void draw(Canvas& canvas) override;
 
    private:
-    [[nodiscard]] Font& resolvedFont() const noexcept {
-      if (!has_explicit_font_) {
-        if (const Font* env_font = Environment::find<env::FontKey>(this); env_font != nullptr && env_font->valid()) {
-          font_ = *env_font;
-        }
+    [[nodiscard]] Font resolvedFont() const noexcept {
+      if (font_override_) {
+        return *font_override_;
       }
-      return font_;
+      if (const Font* env_font = Environment::find<env::FontKey>(this); env_font != nullptr && env_font->valid()) {
+        return *env_font;
+      }
+      return Font{12.0f};
     }
 
     float value_{0.0f};
@@ -109,9 +111,8 @@ namespace reflet {
     uint8_t segment_count_{0};
     float corner_radius_{radii::kPill};
     bool has_explicit_theme_{false};
-    bool has_explicit_font_{false};
 
-    mutable Font font_{12.0f};
+    mutable LazyPtr<Font> font_override_{};
     mutable TextCacheHandle label_cache_{};
     mutable TextCacheHandle pct_cache_{};
     std::array<char, 32> pct_buf_{};

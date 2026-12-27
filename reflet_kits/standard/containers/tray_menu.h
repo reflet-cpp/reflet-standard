@@ -5,6 +5,7 @@
 /// @ingroup reflet_widgets_system
 
 #include <reflet_base/base/callback.h>
+#include <reflet_base/memory/lazy_slot.h>
 #include <reflet_graphics/color/color.h>
 #include <reflet_graphics/color/theme.h>
 #include <reflet_graphics/compositing/surface.h>
@@ -191,7 +192,7 @@ namespace reflet {
     Frame* header_frame_{nullptr};
     Frame* body_frame_{nullptr};
 
-    Font font_{13.0f};
+    mutable LazyPtr<Font> font_override_{};
     mutable TextCacheHandle title_cache_{};
     mutable TextCacheHandle status_cache_{};
     mutable std::array<TextCacheHandle, TrayMenuModel::kMaxItems> label_caches_{};

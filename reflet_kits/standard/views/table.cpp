@@ -409,12 +409,10 @@ namespace reflet {
 
   void Table::draw(Canvas& canvas) {
     bool use_clip = false;
-    if (!detail::beginVirtualDataDraw(visible_, canvas, font_, bounds_, corner_radius_, bg_color_, border_color_,
+    Font active_font = font_override_ ? *font_override_ : Font{13.0f};
+    if (!detail::beginVirtualDataDraw(visible_, canvas, active_font, bounds_, corner_radius_, bg_color_, border_color_,
                                       border_width_, use_clip)) {
       return;
-    }
-    if (header_font_.atlas() == nullptr && canvas.fontAtlas() != nullptr) {
-      header_font_.setAtlas(canvas.fontAtlas());
     }
 
     const float view_w = viewportWidth();
@@ -452,7 +450,7 @@ namespace reflet {
           canvas.noBorder()
               .noShadow()
               .color(header_text_color_)
-              .pooledText(headerCacheAt(c), col.title, header_font_, text_b, col.align, WrapMode::None, true,
+              .pooledText(headerCacheAt(c), col.title, active_font, text_b, col.align, WrapMode::None, true,
                           VerticalAlignment::Center);
         }
 
@@ -538,7 +536,7 @@ namespace reflet {
                 canvas.noBorder()
                     .noShadow()
                     .color(selected ? selected_text_color_ : text_color_)
-                    .pooledText(bodyCacheAt(r, c), cell_str, font_, text_b, col.align, WrapMode::None, true,
+                    .pooledText(bodyCacheAt(r, c), cell_str, active_font, text_b, col.align, WrapMode::None, true,
                                 VerticalAlignment::Center);
               }
             }

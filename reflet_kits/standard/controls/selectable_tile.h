@@ -5,6 +5,7 @@
 /// @ingroup reflet_widgets_system
 
 #include <reflet_base/base/callback.h>
+#include <reflet_base/memory/lazy_slot.h>
 #include <reflet_graphics/canvas/canvas.h>
 #include <reflet_graphics/color/color.h>
 #include <reflet_graphics/color/theme.h>
@@ -126,14 +127,22 @@ namespace reflet {
 
     /// @brief Sets the font used for the primary tile title.
     SelectableTile& font(const Font& title_font) noexcept {
-      title_font_ = title_font;
+      if (title_font_override_) {
+        *title_font_override_ = title_font;
+      } else {
+        static_cast<void>(title_font_override_.ensure(title_font));
+      }
       redraw();
       return *this;
     }
 
     /// @brief Sets the font used for the secondary tile subtitle.
     SelectableTile& subtitleFont(const Font& sub_font) noexcept {
-      subtitle_font_ = sub_font;
+      if (subtitle_font_override_) {
+        *subtitle_font_override_ = sub_font;
+      } else {
+        static_cast<void>(subtitle_font_override_.ensure(sub_font));
+      }
       redraw();
       return *this;
     }
@@ -198,8 +207,8 @@ namespace reflet {
     std::array<char, kMaxTextLen> subtitle_{};
     std::size_t subtitle_len_{0};
 
-    mutable Font title_font_{13.0f};
-    mutable Font subtitle_font_{11.0f};
+    mutable LazyPtr<Font> title_font_override_{};
+    mutable LazyPtr<Font> subtitle_font_override_{};
     mutable TextCacheHandle title_cache_{};
     mutable TextCacheHandle subtitle_cache_{};
 

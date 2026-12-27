@@ -5,6 +5,7 @@
 /// @ingroup reflet_widgets_inputs
 
 #include <reflet_base/base/callback.h>
+#include <reflet_base/memory/lazy_slot.h>
 #include <reflet_graphics/color/color.h>
 #include <reflet_graphics/typography/font/font.h>
 #include <reflet_graphics/vector/gradient.h>
@@ -175,11 +176,14 @@ namespace reflet {
 
     /// @brief Sets the font used across labels, hex input, and dropdowns.
     ColorPicker& setFont(const Font& font) noexcept {
-      font_ = font;
-      has_font_ = true;
-      hex_editor_.setFont(font_);
-      mode_dropdown_.font(font_);
-      format_dropdown_.font(font_);
+      if (font_override_) {
+        *font_override_ = font;
+      } else {
+        static_cast<void>(font_override_.ensure(font));
+      }
+      hex_editor_.setFont(font);
+      mode_dropdown_.font(font);
+      format_dropdown_.font(font);
       redraw();
       return *this;
     }
@@ -194,7 +198,7 @@ namespace reflet {
       if (font) {
         return setFont(*font);
       }
-      has_font_ = false;
+      font_override_.destroy();
       redraw();
       return *this;
     }
@@ -328,8 +332,7 @@ namespace reflet {
     bool dragging_hue_{false};
     bool dragging_alpha_{false};
 
-    mutable Font font_{14.0f};
-    bool has_font_{false};
+    mutable LazyPtr<Font> font_override_{};
     TextEditor hex_editor_{};
     Color surface_bg_color_{palette::kSurfaceDeep};
     Color panel_bg_color_{palette::kSurfacePanel};

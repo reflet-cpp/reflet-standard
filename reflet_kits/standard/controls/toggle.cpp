@@ -8,7 +8,7 @@ namespace reflet {
     if (label_.empty()) {
       return Point(ctrl_w, body_h_);
     }
-    Font& active_font = resolvedFont();
+    Font active_font = resolvedFont();
     const float tw = detail::measureControlLabelWidth(label_, active_font);
     return Point(ctrl_w + spacing::kSm + tw, std::max(body_h_, active_font.size() * 1.25f));
   }
@@ -91,8 +91,9 @@ namespace reflet {
     if (!label_.empty()) {
       const float tx = ctrl_x + ctrl_w + spacing::kSm;
       const Bounds tb(tx, bounds_.y, std::max(0.0f, bounds_.right() - tx), bounds_.height);
+      Font active_font = resolvedFont();
       canvas.color(text_col.withAlpha(alpha_scale))
-          .pooledText(label_cache_, label_, resolvedFont(), tb, Alignment::Left, WrapMode::None, true,
+          .pooledText(label_cache_, label_, active_font, tb, Alignment::Left, WrapMode::None, true,
                       VerticalAlignment::Center);
     }
   }

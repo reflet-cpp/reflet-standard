@@ -5,6 +5,7 @@
 /// @ingroup reflet_widgets_system
 
 #include <reflet_base/base/callback.h>
+#include <reflet_base/memory/lazy_slot.h>
 #include <reflet_graphics/canvas/canvas.h>
 #include <reflet_graphics/color/color.h>
 #include <reflet_graphics/color/theme.h>
@@ -152,10 +153,10 @@ namespace reflet {
 
     /// @brief Sets the font used for item labels and derives the smaller shortcut font.
     ContextMenu& font(const Font& f) noexcept {
-      font_ = f;
-      shortcut_font_.setSize(std::max(10.0f, f.size() - 1.5f));
-      if (f.atlas() != nullptr) {
-        shortcut_font_.setAtlas(f.atlas());
+      if (font_override_) {
+        *font_override_ = f;
+      } else {
+        static_cast<void>(font_override_.ensure(f));
       }
       onLayout();
       redraw();
@@ -360,8 +361,7 @@ namespace reflet {
 
     Bounds menu_card_bounds_{};
 
-    mutable Font font_{13.0f};
-    mutable Font shortcut_font_{11.5f};
+    mutable LazyPtr<Font> font_override_{};
     mutable std::array<TextCacheHandle, kInlineItems> label_caches_{};
     mutable std::array<TextCacheHandle, kInlineItems> shortcut_caches_{};
     mutable std::vector<TextCacheHandle> overflow_label_caches_{};

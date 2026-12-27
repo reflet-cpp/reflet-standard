@@ -5,6 +5,7 @@
 /// @ingroup reflet_widgets_system
 
 #include <reflet_graphics/canvas/canvas.h>
+#include <reflet_base/memory/lazy_slot.h>
 #include <reflet_graphics/color/color.h>
 #include <reflet_graphics/color/theme.h>
 #include <reflet_graphics/typography/font/font.h>
@@ -159,14 +160,22 @@ namespace reflet {
 
     /// @brief Sets the font used for tooltip body text.
     SystemTooltip& font(const Font& f) noexcept {
-      body_font_ = f;
+      if (body_font_override_) {
+        *body_font_override_ = f;
+      } else {
+        static_cast<void>(body_font_override_.ensure(f));
+      }
       redraw();
       return *this;
     }
 
     /// @brief Sets the font used for the optional tooltip title.
     SystemTooltip& titleFont(const Font& f) noexcept {
-      title_font_ = f;
+      if (title_font_override_) {
+        *title_font_override_ = f;
+      } else {
+        static_cast<void>(title_font_override_.ensure(f));
+      }
       redraw();
       return *this;
     }
@@ -244,8 +253,8 @@ namespace reflet {
     PostEffectParams backdrop_effect_params_{6.0f};
     Edges padding_{Edges::symmetric(10.0f, 7.0f)};
 
-    mutable Font title_font_{13.0f};
-    mutable Font body_font_{12.0f};
+    mutable LazyPtr<Font> title_font_override_{};
+    mutable LazyPtr<Font> body_font_override_{};
     mutable TextCacheHandle title_cache_{};
 
     Color surface_color_{palette::kSurfaceDeep.withAlpha(0.96f)};

@@ -172,7 +172,11 @@ namespace reflet {
   }
 
   NumericInput& NumericInput::setFont(const Font& font) noexcept {
-    font_ = font;
+    if (font_override_) {
+      *font_override_ = font;
+    } else {
+      static_cast<void>(font_override_.ensure(font));
+    }
     redraw();
     return *this;
   }
@@ -433,8 +437,9 @@ namespace reflet {
       display_sv = std::string_view(display_buf_.data(), display_len_);
     }
 
+    Font active_font = font_override_ ? *font_override_ : Font{13.0f};
     canvas.color(text_color_.withAlpha(text_color_.aFloat() * alpha_scale))
-        .pooledText(text_cache_, display_sv, font_, text_bounds, Alignment::Center, WrapMode::None, true,
+        .pooledText(text_cache_, display_sv, active_font, text_bounds, Alignment::Center, WrapMode::None, true,
                     VerticalAlignment::Center);
   }
 

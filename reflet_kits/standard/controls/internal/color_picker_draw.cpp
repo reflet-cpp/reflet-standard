@@ -282,9 +282,10 @@ namespace reflet {
 
       if (alpha_enabled_ && l.alpha_tag_rect.width > 0.0f) {
         canvas.panel(l.alpha_tag_rect, 6.0f, pill_bg);
-        if (has_font_) {
-          canvas.label(std::string_view(cached_alpha_pct_.data(), cached_alpha_pct_len_), font_, l.alpha_tag_rect,
-                       text_color_.withAlpha(alpha_scale), Alignment::Center, VerticalAlignment::Center);
+        if (font_override_) {
+          canvas.label(std::string_view(cached_alpha_pct_.data(), cached_alpha_pct_len_), *font_override_,
+                       l.alpha_tag_rect, text_color_.withAlpha(alpha_scale), Alignment::Center,
+                       VerticalAlignment::Center);
         }
       }
 
@@ -324,8 +325,8 @@ namespace reflet {
     drawCheckerboard(canvas, swatch, kCheckerSizeHeader, kHeaderSwatchRadius, 1.0f, checker_dark_, checker_light_);
     canvas.noBorder().color(current_color_).roundedRect(swatch, kHeaderSwatchRadius);
 
-    if (has_font_) {
-      canvas.label(std::string_view(cached_header_label_.data(), cached_header_label_len_), font_,
+    if (font_override_) {
+      canvas.label(std::string_view(cached_header_label_.data(), cached_header_label_len_), *font_override_,
                    Bounds(swatch.right() + 10.0f, bounds_.y, std::max(40.0f, bounds_.right() - swatch.right() - 28.0f),
                           bounds_.height),
                    text_color_, Alignment::Left, VerticalAlignment::Center);

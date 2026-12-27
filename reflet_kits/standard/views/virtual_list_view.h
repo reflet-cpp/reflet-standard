@@ -5,6 +5,7 @@
 /// @ingroup reflet_widgets_data
 
 #include <reflet_base/base/callback.h>
+#include <reflet_base/memory/lazy_slot.h>
 #include <reflet_graphics/canvas/canvas.h>
 #include <reflet_graphics/color/color.h>
 #include <reflet_graphics/color/theme.h>
@@ -132,7 +133,11 @@ namespace reflet {
 
     /// @brief Sets the font used for default label rendering.
     VirtualListView& setFont(const Font& font) noexcept {
-      font_ = font;
+      if (font_override_) {
+        *font_override_ = font;
+      } else {
+        static_cast<void>(font_override_.ensure(font));
+      }
       redraw();
       return *this;
     }
@@ -287,7 +292,7 @@ namespace reflet {
     std::optional<std::size_t> selected_index_{std::nullopt};
     std::optional<std::size_t> hovered_index_{std::nullopt};
 
-    mutable Font font_{13.0f};
+    mutable LazyPtr<Font> font_override_{};
     Color bg_color_{palette::kSurfacePanel};
     Color alt_row_bg_color_{palette::kSurfaceBase};
     Color hover_bg_color_{palette::kSurfaceHover};

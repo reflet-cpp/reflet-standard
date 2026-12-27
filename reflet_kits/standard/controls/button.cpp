@@ -157,7 +157,7 @@ namespace reflet {
         layout_params_.height_mode == SizeMode::Fixed && layout_params_.height_value > 0.0f) {
       return Point(layout_params_.width_value, layout_params_.height_value);
     }
-    Font& active_font = resolvedFont();
+    Font active_font = resolvedFont();
     const float tw = detail::measureControlLabelWidth(label_, active_font);
     const float th = active_font.size() * 1.25f;
     return Point(tw + padding_.horizontal(), th + padding_.vertical());
@@ -254,7 +254,8 @@ namespace reflet {
       }
     }
 
-    canvas.noBorder().noShadow().color(active_fg).pooledText(label_cache_, label_, resolvedFont(), text_bounds, align_,
+    Font active_font = resolvedFont();
+    canvas.noBorder().noShadow().color(active_fg).pooledText(label_cache_, label_, active_font, text_bounds, align_,
                                                              WrapMode::None, true, valign_);
   }
 

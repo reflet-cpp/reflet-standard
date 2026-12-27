@@ -431,7 +431,9 @@ namespace reflet {
     if (!visible_ || count_ == 0) {
       return;
     }
-    detail::bindFontPairAtlas(canvas, title_font_, body_font_);
+    Font title_font = title_font_override_ ? *title_font_override_ : Font{13.5f};
+    Font body_font = body_font_override_ ? *body_font_override_ : Font{12.0f};
+    detail::bindFontPairAtlas(canvas, title_font, body_font);
 
     for (std::size_t i = 0; i < count_; ++i) {
       const ToastEntry& t = toasts_[i];
@@ -469,7 +471,7 @@ namespace reflet {
         if (t.title_len > 0) {
           const Bounds title_b(content_x, t.bounds.y + 9.0f, text_w, 18.0f);
           canvas.color(title_color_)
-              .pooledText(title_caches_[i], t.titleView(), title_font_, title_b, Alignment::Left, WrapMode::None, true,
+              .pooledText(title_caches_[i], t.titleView(), title_font, title_b, Alignment::Left, WrapMode::None, true,
                           VerticalAlignment::Top);
         }
 
@@ -479,7 +481,7 @@ namespace reflet {
           const float body_w = std::max(0.0f, t.bounds.right() - content_x - body_right_pad);
           const float body_h = std::max(0.0f, t.bounds.bottom() - body_y - 10.0f);
           canvas.color(body_color_)
-              .text(t.bodyView(), body_font_, Bounds(content_x, body_y, body_w, body_h), Alignment::Left,
+              .text(t.bodyView(), body_font, Bounds(content_x, body_y, body_w, body_h), Alignment::Left,
                     WrapMode::Word, true, VerticalAlignment::Top);
         }
 
@@ -490,7 +492,7 @@ namespace reflet {
               .color(t.hovered_action ? action_hover_bg_ : action_bg_)
               .roundedRect(ab, radii::kPill)
               .color(accent)
-              .pooledText(action_caches_[i], t.actionLabelView(), body_font_, ab, Alignment::Center, WrapMode::None,
+              .pooledText(action_caches_[i], t.actionLabelView(), body_font, ab, Alignment::Center, WrapMode::None,
                           true, VerticalAlignment::Center);
         }
       }

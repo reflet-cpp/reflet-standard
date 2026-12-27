@@ -4,6 +4,7 @@
 /// @brief Zero-allocation horizontal section divider with optional centered label.
 /// @ingroup reflet_widgets_controls
 
+#include <reflet_base/memory/lazy_slot.h>
 #include <reflet_graphics/color/color.h>
 #include <reflet_graphics/color/theme.h>
 #include <reflet_graphics/typography/font/font.h>
@@ -42,7 +43,11 @@ namespace reflet {
 
     /// @brief Sets the font used for the optional divider label.
     Divider& setFont(const Font& font) noexcept {
-      font_ = font;
+      if (font_override_) {
+        *font_override_ = font;
+      } else {
+        static_cast<void>(font_override_.ensure(font));
+      }
       label_width_dirty_ = true;
       redraw();
       return *this;
@@ -87,7 +92,7 @@ namespace reflet {
 
    private:
     std::string_view label_{};
-    mutable Font font_{12.0f};
+    mutable LazyPtr<Font> font_override_{};
     mutable TextCacheHandle label_cache_{};
     mutable float label_width_{0.0f};
     mutable float cached_font_size_{0.0f};

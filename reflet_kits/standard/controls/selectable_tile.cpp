@@ -245,11 +245,13 @@ namespace reflet {
       return;
     }
 
-    if (title_font_.atlas() == nullptr && canvas.fontAtlas() != nullptr) {
-      title_font_.setAtlas(canvas.fontAtlas());
+    Font title_font = title_font_override_ ? *title_font_override_ : Font{13.0f};
+    Font subtitle_font = subtitle_font_override_ ? *subtitle_font_override_ : Font{11.0f};
+    if (title_font.atlas() == nullptr && canvas.fontAtlas() != nullptr) {
+      title_font.setAtlas(canvas.fontAtlas());
     }
-    if (subtitle_font_.atlas() == nullptr && canvas.fontAtlas() != nullptr) {
-      subtitle_font_.setAtlas(canvas.fontAtlas());
+    if (subtitle_font.atlas() == nullptr && canvas.fontAtlas() != nullptr) {
+      subtitle_font.setAtlas(canvas.fontAtlas());
     }
 
     const bool sel = isSelected();
@@ -281,7 +283,7 @@ namespace reflet {
       canvas.noBorder()
           .noShadow()
           .color(title_color_)
-          .pooledText(title_cache_, title(), title_font_, title_bounds, Alignment::Center, WrapMode::None, true,
+          .pooledText(title_cache_, title(), title_font, title_bounds, Alignment::Center, WrapMode::None, true,
                       VerticalAlignment::Center);
     }
 
@@ -290,7 +292,7 @@ namespace reflet {
       canvas.noBorder()
           .noShadow()
           .color(subtitle_color_)
-          .pooledText(subtitle_cache_, subtitle(), subtitle_font_, sub_bounds, Alignment::Center, WrapMode::None, true,
+          .pooledText(subtitle_cache_, subtitle(), subtitle_font, sub_bounds, Alignment::Center, WrapMode::None, true,
                       VerticalAlignment::Center);
     }
   }

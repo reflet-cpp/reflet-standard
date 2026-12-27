@@ -5,6 +5,7 @@
 /// @ingroup reflet_widgets_inputs
 
 #include <reflet_base/base/callback.h>
+#include <reflet_base/memory/lazy_slot.h>
 #include <reflet_graphics/color/color.h>
 #include <reflet_graphics/color/theme.h>
 #include <reflet_graphics/typography/font/font.h>
@@ -148,7 +149,7 @@ namespace reflet {
     std::string_view prefix_{};
     std::string_view suffix_{};
     float corner_radius_{radii::kControl};
-    mutable Font font_{13.0f};
+    mutable LazyPtr<Font> font_override_{};
     mutable TextCacheHandle text_cache_{};
 
     Zone hovered_zone_{Zone::None};

@@ -5,6 +5,7 @@
 /// @ingroup reflet_widgets_data
 
 #include <reflet_base/base/callback.h>
+#include <reflet_base/memory/lazy_slot.h>
 #include <reflet_graphics/canvas/canvas.h>
 #include <reflet_graphics/color/color.h>
 #include <reflet_graphics/color/theme.h>
@@ -164,8 +165,11 @@ namespace reflet {
 
     /// @brief Sets the font used for both header and body cell text.
     Table& setFont(const Font& font) noexcept {
-      font_ = font;
-      header_font_ = font;
+      if (font_override_) {
+        *font_override_ = font;
+      } else {
+        static_cast<void>(font_override_.ensure(font));
+      }
       redraw();
       return *this;
     }
@@ -297,8 +301,7 @@ namespace reflet {
     float resize_start_x_{0.0f};
     float resize_start_width_{0.0f};
 
-    mutable Font font_{13.0f};
-    mutable Font header_font_{13.0f};
+    mutable LazyPtr<Font> font_override_{};
 
     Color bg_color_{palette::kSurfacePanel};
     Color header_bg_color_{palette::kSurfaceDeep};
