@@ -243,3 +243,9 @@ TEST(ButtonTest, HoverLeaveReturnReleaseAndDisableUI50) {
   btn.onEvent(MouseEvent{MouseEventType::Up, {45.0f, 40.0f}});
   EXPECT_EQ(clicks, 1);
 }
+
+TEST(StandardWidgetStackBudget, CoreControlFootprints) {
+  EXPECT_STACK_BUDGET(reflet::Button, 2048);
+  EXPECT_STACK_BUDGET(reflet::Toggle, 2048);
+  EXPECT_STACK_BUDGET(reflet::Slider, 2048);
+}

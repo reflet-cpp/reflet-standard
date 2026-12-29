@@ -46,9 +46,16 @@ set(_reflet_widget_sources_animated_opacity reflet_kits/standard/transitions/ani
 set(_reflet_widget_sources_fading_edge reflet_kits/standard/transitions/fading_edge.cpp)
 
 if(REFLET_WIDGETS STREQUAL "ALL")
-  set(_reflet_selected_widgets ${_reflet_widget_components})
+  if(DEFINED REFLET_ENABLE_TEXT AND NOT REFLET_ENABLE_TEXT)
+    set(_reflet_selected_widgets)
+    set(_reflet_effective_widgets "NONE")
+  else()
+    set(_reflet_selected_widgets ${_reflet_widget_components})
+    set(_reflet_effective_widgets "${REFLET_WIDGETS}")
+  endif()
 elseif(REFLET_WIDGETS STREQUAL "NONE" OR REFLET_WIDGETS STREQUAL "")
   set(_reflet_selected_widgets)
+  set(_reflet_effective_widgets "NONE")
 else()
   string(REPLACE "," ";" _reflet_selected_widgets "${REFLET_WIDGETS}")
   foreach(_widget IN LISTS _reflet_selected_widgets)
@@ -56,6 +63,7 @@ else()
       message(FATAL_ERROR "RefletKitStandard: Unknown widget '${_widget}'. Valid components: ${_reflet_widget_components}")
     endif()
   endforeach()
+  set(_reflet_effective_widgets "${REFLET_WIDGETS}")
 endif()
 
 if("color_picker" IN_LIST _reflet_selected_widgets)
@@ -150,9 +158,73 @@ else()
   set_property(TARGET RefletKitStandard PROPERTY REFLET_WIDGETS_COMPLETE TRUE)
 endif()
 
+if(COMMAND reflet_kit_register_summary_option)
+  reflet_kit_register_summary_option(RefletKitStandard REFLET_WIDGETS "${_reflet_effective_widgets}")
+endif()
+
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   install(DIRECTORY reflet_kits
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
     FILES_MATCHING PATTERN "*.h"
+  )
+endif()
+
+if(COMMAND reflet_kit_register_tests)
+  set(_reflet_standard_test_sources
+    tests/test_widget_charts.cpp
+    tests/test_widget_button_slider.cpp
+    tests/test_widget_desktop_controls.cpp
+    tests/test_widget_data_views.cpp
+    tests/test_widget_card_color_picker.cpp
+    tests/test_alpha_transitions.cpp
+    tests/test_frame_visual_ext.cpp
+    tests/test_widget_selection.cpp
+  )
+  if(NOT ANDROID AND NOT IOS AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_shell_widgets.cpp")
+    list(APPEND _reflet_standard_test_sources tests/test_shell_widgets.cpp)
+  endif()
+  reflet_kit_register_tests(RefletKitStandard
+    TARGET_NAME reflet_kit_standard_tests
+    CTEST_NAME RefletKitStandardTests
+    SOURCES ${_reflet_standard_test_sources}
+    DEPENDS Reflet::Kit::Foundation RefletAttached
+  )
+  reflet_kit_register_tests(RefletKitStandard
+    APPEND_TO reflet_kit_standard_tests
+    REQUIRES_TARGETS Reflet::Kit::Interaction
+    SOURCES
+      tests/test_cursor_resize_focus_keybind.cpp
+      tests/test_headless_hooks.cpp
+    DEPENDS Reflet::Kit::Interaction
+  )
+  reflet_kit_register_tests(RefletKitStandard
+    TARGET_NAME reflet_kit_composition_tests
+    CTEST_NAME RefletKitCompositionTests
+    REQUIRES_TARGETS Reflet::Kit::Vfx Reflet::Kit::Interaction Reflet::Kit::Diagnostics
+    SOURCES
+      tests/test_kit_concepts_and_composition.cpp
+      tests/test_kit_hooks.cpp
+      tests/test_kit_widgets_and_shaders.cpp
+    DEPENDS
+      Reflet::Kit::Foundation
+      Reflet::Kit::Vfx
+      Reflet::Kit::Interaction
+      Reflet::Kit::Diagnostics
+      $<TARGET_NAME_IF_EXISTS:Reflet::Kit::Material>
+      $<TARGET_NAME_IF_EXISTS:Reflet::Kit::Cupertino>
+    INCLUDE_DIRS tests
+    COMPILE_DEFINITIONS
+      REFLET_HAS_KIT_STANDARD=1
+      REFLET_HAS_KIT_MATERIAL=$<IF:$<TARGET_EXISTS:Reflet::Kit::Material>,1,0>
+      REFLET_HAS_KIT_CUPERTINO=$<IF:$<TARGET_EXISTS:Reflet::Kit::Cupertino>,1,0>
+  )
+endif()
+
+if(COMMAND reflet_kit_register_benchmarks)
+  reflet_kit_register_benchmarks(RefletKitStandard
+    NAME widgets
+    RUNNER pipeline
+    SOURCES benchmarks/bench_standard_pipeline.cpp
+    DEPENDS Reflet::Kit::Foundation
   )
 endif()
