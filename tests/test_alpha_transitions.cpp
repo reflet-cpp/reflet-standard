@@ -71,7 +71,8 @@ TEST(AlphaTransitionsTest, RetainedAlphaCrossfadeVisibilityAndTick) {
   DummyContent first;
   DummyContent second;
   kit::StandardKit::AlphaCrossfade xf;
-  xf.bounds(10.0f, 20.0f, 100.0f, 50.0f).duration(0.2f).setContent(&first, &second);
+  xf.duration(0.2f).setContent(&first, &second);
+  xf.bounds(10.0f, 20.0f, 100.0f, 50.0f);
 
   EXPECT_FLOAT_EQ(xf.progress(), 0.0f);
   EXPECT_TRUE(first.isVisible());
@@ -140,7 +141,8 @@ TEST(AlphaTransitionsTest, AlphaFadeOverlayAndFromBackdropSpatialConversion) {
 TEST(AlphaTransitionsTest, AnimatedOpacitySkipsChildWhenZero) {
   DummyContent child;
   kit::StandardKit::AnimatedOpacity anim(&child, 1.0f);
-  anim.bounds(0.0f, 0.0f, 64.0f, 32.0f).duration(0.2f);
+  anim.duration(0.2f);
+  anim.bounds(0.0f, 0.0f, 64.0f, 32.0f);
   EXPECT_TRUE(child.isVisible());
   EXPECT_FLOAT_EQ(child.opacity(), 1.0f);
 
@@ -203,7 +205,8 @@ TEST(AlphaTransitionsTest, FadingEdgeSpecAndScrollResolution) {
   scroller.bounds(0.0f, 0.0f, 100.0f, 100.0f);
   scroller.setScrollableHeight(300.0f);
   scroller.setYPosition(0.0f);
-  fade.bounds(0.0f, 0.0f, 100.0f, 100.0f).edges(FadingEdgeSpec::vertical(24.0f)).bindScroll(&scroller);
+  fade.edges(FadingEdgeSpec::vertical(24.0f)).bindScroll(&scroller);
+  fade.bounds(0.0f, 0.0f, 100.0f, 100.0f);
   EXPECT_NEAR(fade.effectiveEdges().top, 0.0f, 1e-3f);
   EXPECT_NEAR(fade.effectiveEdges().bottom, 24.0f, 1e-3f);
 

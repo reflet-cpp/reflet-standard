@@ -110,7 +110,7 @@ namespace reflet::test {
      private:
       bool owns_init_{false};
     };
-#endif  // REFLET_HAS_ENGINE_HOOKS
+#endif  // REFLET_HAS_ENGINE_EVENTS
 
   }  // namespace
 
