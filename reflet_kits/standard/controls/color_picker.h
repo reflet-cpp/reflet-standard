@@ -9,8 +9,8 @@
 #include <reflet_graphics/color/color.h>
 #include <reflet_graphics/typography/font/font.h>
 #include <reflet_graphics/vector/gradient.h>
-#include <reflet_kits/standard/controls/dropdown.h>
 #include <reflet_kits/foundation/text/text_editor.h>
+#include <reflet_kits/standard/controls/dropdown.h>
 #include <reflet_ui/frame/frame.h>
 #include <reflet_ui/input/events.h>
 

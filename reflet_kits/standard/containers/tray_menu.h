@@ -12,8 +12,8 @@
 #include <reflet_graphics/compositing/surface_filter.h>
 #include <reflet_graphics/typography/font/font.h>
 #include <reflet_graphics/typography/text.h>
-#include <reflet_ui/frame/frame.h>
 #include <reflet_platform/services/tray_model.h>
+#include <reflet_ui/frame/frame.h>
 
 #include <array>
 #include <cstddef>

@@ -4,8 +4,8 @@
 /// @brief Composable out-of-window tooltip widget supporting plain/titled text and rich Frame previews.
 /// @ingroup reflet_widgets_system
 
-#include <reflet_graphics/canvas/canvas.h>
 #include <reflet_base/memory/lazy_slot.h>
+#include <reflet_graphics/canvas/canvas.h>
 #include <reflet_graphics/color/color.h>
 #include <reflet_graphics/color/theme.h>
 #include <reflet_graphics/typography/font/font.h>

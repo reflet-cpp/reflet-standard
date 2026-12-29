@@ -12,7 +12,7 @@ set(_reflet_widget_components
   graph_line heat_map card splitter context_menu tooltip toast_notification tray_menu
   button divider dropdown progress_bar tab_bar toggle
   table tree_view virtual_list_view color_picker numeric_input range_slider slider
-  selectable_tile
+  selectable_tile alpha_crossfade alpha_fade_overlay animated_opacity fading_edge
 )
 
 # GraphLine and HeatMap are header-only templates instantiated by their callers.
@@ -40,6 +40,10 @@ set(_reflet_widget_sources_numeric_input reflet_kits/standard/controls/numeric_i
 set(_reflet_widget_sources_range_slider reflet_kits/standard/controls/range_slider.cpp)
 set(_reflet_widget_sources_slider reflet_kits/standard/controls/slider.cpp)
 set(_reflet_widget_sources_selectable_tile reflet_kits/standard/controls/selectable_tile.cpp)
+set(_reflet_widget_sources_alpha_crossfade reflet_kits/standard/transitions/alpha_crossfade.cpp)
+set(_reflet_widget_sources_alpha_fade_overlay reflet_kits/standard/transitions/alpha_fade_overlay.cpp)
+set(_reflet_widget_sources_animated_opacity reflet_kits/standard/transitions/animated_opacity.cpp)
+set(_reflet_widget_sources_fading_edge reflet_kits/standard/transitions/fading_edge.cpp)
 
 if(REFLET_WIDGETS STREQUAL "ALL")
   set(_reflet_selected_widgets ${_reflet_widget_components})
@@ -105,6 +109,10 @@ set(_reflet_standard_headers
   reflet_kits/standard/views/table.h
   reflet_kits/standard/views/tree_view.h
   reflet_kits/standard/views/virtual_list_view.h
+  reflet_kits/standard/transitions/alpha_crossfade.h
+  reflet_kits/standard/transitions/alpha_fade_overlay.h
+  reflet_kits/standard/transitions/animated_opacity.h
+  reflet_kits/standard/transitions/fading_edge.h
 )
 
 set(_reflet_standard_deps

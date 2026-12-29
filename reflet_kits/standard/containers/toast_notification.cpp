@@ -481,8 +481,8 @@ namespace reflet {
           const float body_w = std::max(0.0f, t.bounds.right() - content_x - body_right_pad);
           const float body_h = std::max(0.0f, t.bounds.bottom() - body_y - 10.0f);
           canvas.color(body_color_)
-              .text(t.bodyView(), body_font, Bounds(content_x, body_y, body_w, body_h), Alignment::Left,
-                    WrapMode::Word, true, VerticalAlignment::Top);
+              .text(t.bodyView(), body_font, Bounds(content_x, body_y, body_w, body_h), Alignment::Left, WrapMode::Word,
+                    true, VerticalAlignment::Top);
         }
 
         if (t.action_label_len > 0) {

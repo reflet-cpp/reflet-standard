@@ -266,12 +266,20 @@ namespace reflet {
       if (var_heights_ != nullptr) [[unlikely]] {
         var_heights_->resizeKeepPrefix(count, row_height_);
       }
-      if (selected_index_.has_value() && *selected_index_ >= item_count_) {
+      if (key_provider_ && selected_key_.has_value()) {
+        static_cast<void>(reconcileSelectionByKey());
+      } else if (selected_index_.has_value() && *selected_index_ >= item_count_) {
         selected_index_ = std::nullopt;
+        selected_key_ = std::nullopt;
       }
       if (hovered_index_.has_value() && *hovered_index_ >= item_count_) {
         hovered_index_ = std::nullopt;
       }
+      if (pressed_index_.has_value() && *pressed_index_ >= item_count_) {
+        pressed_index_.reset();
+        pressed_key_.reset();
+      }
+      has_last_click_ = false;
       syncScrollBar();
       redraw();
     }
@@ -334,11 +342,88 @@ namespace reflet {
     if (index.has_value() && *index >= item_count_) {
       index = std::nullopt;
     }
-    if (selected_index_ != index) {
+    const std::optional<uint64_t> next_key =
+        (index.has_value() && key_provider_) ? std::optional<uint64_t>{key_provider_(*index)} : std::nullopt;
+    if (selected_index_ != index || selected_key_ != next_key) {
       selected_index_ = index;
+      selected_key_ = next_key;
       redraw();
     }
     return *this;
+  }
+
+  bool VirtualListView::reconcileSelectionByKey() noexcept {
+    if (!key_provider_ || !selected_key_.has_value()) {
+      return selected_index_.has_value();
+    }
+    const uint64_t target_key = *selected_key_;
+    for (std::size_t i = 0u; i < item_count_; ++i) {
+      if (key_provider_(i) == target_key) {
+        if (selected_index_ != i) {
+          selected_index_ = i;
+          redraw();
+        }
+        return true;
+      }
+    }
+    selected_index_.reset();
+    selected_key_.reset();
+    redraw();
+    return false;
+  }
+
+  VirtualListView::ScrollAnchor VirtualListView::captureScrollAnchor() const noexcept {
+    ScrollAnchor anchor{};
+    if (item_count_ == 0u || bounds_.height <= 0.0f) {
+      return anchor;
+    }
+    const double sy = std::max(0.0, static_cast<double>(scroll_y_));
+    double row_top = 0.0;
+    std::size_t first = 0u;
+    if (var_heights_ != nullptr) {
+      first = var_heights_->findRowAtOffset(sy, row_top);
+    } else {
+      first = static_cast<std::size_t>(std::floor(sy / static_cast<double>(std::max(1.0f, row_height_))));
+      row_top = static_cast<double>(first) * static_cast<double>(std::max(1.0f, row_height_));
+    }
+    if (first >= item_count_) {
+      first = item_count_ - 1u;
+      row_top = (var_heights_ != nullptr)
+                    ? var_heights_->prefixSum(first)
+                    : (static_cast<double>(first) * static_cast<double>(std::max(1.0f, row_height_)));
+    }
+    anchor.index = first;
+    anchor.offset_px = static_cast<float>(std::max(0.0, sy - row_top));
+    if (key_provider_) {
+      anchor.key = key_provider_(first);
+      anchor.has_key = true;
+    }
+    anchor.valid = true;
+    return anchor;
+  }
+
+  VirtualListView& VirtualListView::restoreScrollAnchor(const ScrollAnchor& anchor) noexcept {
+    if (!anchor.valid || item_count_ == 0u) {
+      return setScrollY(0.0f);
+    }
+    std::size_t target_idx = std::min(anchor.index, item_count_ - 1u);
+    if (anchor.has_key && key_provider_) {
+      bool found = false;
+      for (std::size_t i = 0u; i < item_count_; ++i) {
+        if (key_provider_(i) == anchor.key) {
+          target_idx = i;
+          found = true;
+          break;
+        }
+      }
+      if (!found) {
+        target_idx = std::min(anchor.index, item_count_ - 1u);
+      }
+    }
+    const double row_top = (var_heights_ != nullptr)
+                               ? var_heights_->prefixSum(target_idx)
+                               : (static_cast<double>(target_idx) * static_cast<double>(std::max(1.0f, row_height_)));
+    return setScrollY(static_cast<float>(row_top + static_cast<double>(std::max(0.0f, anchor.offset_px))));
   }
 
   VirtualListView& VirtualListView::scrollToIndex(std::size_t index) noexcept {
@@ -501,8 +586,11 @@ namespace reflet {
     if (index.has_value() && *index >= item_count_) {
       index = std::nullopt;
     }
-    const bool changed = (selected_index_ != index);
+    const std::optional<uint64_t> next_key =
+        (index.has_value() && key_provider_) ? std::optional<uint64_t>{key_provider_(*index)} : std::nullopt;
+    const bool changed = (selected_index_ != index || selected_key_ != next_key);
     selected_index_ = index;
+    selected_key_ = next_key;
     if (changed) {
       redraw();
       if (selected_index_.has_value() && on_select_) {
@@ -634,18 +722,25 @@ namespace reflet {
         hovered_index_ = std::nullopt;
         redraw();
       }
+    } else if (event.type == MouseEventType::Up && event.button == 0) {
+      pressed_index_.reset();
+      pressed_key_.reset();
     } else if (event.type == MouseEventType::Down && event.button == 0 && bounds_.contains(event.position)) {
       setFocused(true);
       const std::optional<std::size_t> hit = rowIndexAt(event.position);
       if (hit.has_value()) {
         const std::size_t idx = *hit;
+        const bool same_key =
+            !key_provider_ || !has_last_click_ || !pressed_key_.has_value() || (*pressed_key_ == key_provider_(idx));
+        pressed_index_ = idx;
+        pressed_key_ = key_provider_ ? std::optional<uint64_t>{key_provider_(idx)} : std::nullopt;
         selectAndNotify(idx);
 
         const auto now = std::chrono::steady_clock::now();
         const float dx = event.position.x - last_click_pos_.x;
         const float dy = event.position.y - last_click_pos_.y;
         const auto elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(now - last_click_time_).count();
-        const bool is_double = has_last_click_ && last_click_index_ == idx && elapsed_ms >= 0 &&
+        const bool is_double = has_last_click_ && last_click_index_ == idx && same_key && elapsed_ms >= 0 &&
                                static_cast<uint64_t>(elapsed_ms) <= kDoubleClickWindowMs &&
                                ((dx * dx) + (dy * dy)) <= kDoubleClickDistSq;
         if (is_double) {
@@ -783,7 +878,13 @@ namespace reflet {
         break;
       }
       case Key::Enter: {
-        if (selected_index_.has_value()) {
+        if (selected_index_.has_value() && *selected_index_ < item_count_) {
+          if (key_provider_ && selected_key_.has_value() && key_provider_(*selected_index_) != *selected_key_) {
+            if (!reconcileSelectionByKey()) {
+              event.consumed = true;
+              break;
+            }
+          }
           if (on_double_click_) {
             on_double_click_(*selected_index_);
           }

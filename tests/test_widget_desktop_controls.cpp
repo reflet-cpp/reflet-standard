@@ -5,9 +5,9 @@
 #include <reflet_graphics/canvas/canvas.h>
 #include <reflet_graphics/color/theme.h>
 #include <reflet_kits/standard/containers/splitter.h>
+#include <reflet_kits/standard/controls/numeric_input.h>
 #include <reflet_kits/standard/controls/progress_bar.h>
 #include <reflet_kits/standard/controls/tab_bar.h>
-#include <reflet_kits/standard/controls/numeric_input.h>
 #include <reflet_ui/input/events.h>
 
 #include <cstddef>

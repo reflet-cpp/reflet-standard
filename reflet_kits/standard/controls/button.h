@@ -5,8 +5,8 @@
 /// @ingroup reflet_widgets_controls
 
 #include <reflet_base/base/callback.h>
-#include <reflet_base/memory/lazy_slot.h>
 #include <reflet_base/base/compiler_features.h>
+#include <reflet_base/memory/lazy_slot.h>
 #if defined(__has_include) && __has_include(<reflet_base/base/state_machine.h>)
 #include <reflet_base/base/state_machine.h>
 #define REFLET_BUTTON_HAS_STATE_MACHINE 1

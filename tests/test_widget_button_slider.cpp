@@ -7,9 +7,9 @@
 #include <reflet_kits/standard/controls/button.h>
 #include <reflet_kits/standard/controls/divider.h>
 #include <reflet_kits/standard/controls/dropdown.h>
-#include <reflet_kits/standard/controls/toggle.h>
 #include <reflet_kits/standard/controls/range_slider.h>
 #include <reflet_kits/standard/controls/slider.h>
+#include <reflet_kits/standard/controls/toggle.h>
 #include <reflet_ui/input/events.h>
 
 using namespace reflet;
@@ -224,4 +224,22 @@ TEST(DropdownOverflowTest, SupportsMoreThan16Options) {
   EXPECT_EQ(dd.optionCount(), 25u);
   dd.selected(24);
   EXPECT_EQ(dd.selectedLabel(), "LastItem");
+}
+
+TEST(ButtonTest, HoverLeaveReturnReleaseAndDisableUI50) {
+  Button btn("Confirm");
+  btn.bounds(20.0f, 20.0f, 120.0f, 40.0f);
+  int clicks = 0;
+  btn.onClick([&clicks]() { ++clicks; });
+
+  btn.onEvent(MouseEvent{MouseEventType::Down, {40.0f, 40.0f}});
+  btn.onEvent(MouseEvent{MouseEventType::Move, {260.0f, 40.0f}});
+  btn.onEvent(MouseEvent{MouseEventType::Move, {45.0f, 40.0f}});
+  btn.onEvent(MouseEvent{MouseEventType::Up, {45.0f, 40.0f}});
+  EXPECT_EQ(clicks, 1);
+
+  btn.onEvent(MouseEvent{MouseEventType::Down, {45.0f, 40.0f}});
+  btn.enabled(false);
+  btn.onEvent(MouseEvent{MouseEventType::Up, {45.0f, 40.0f}});
+  EXPECT_EQ(clicks, 1);
 }

@@ -34,6 +34,18 @@
 #if !defined(REFLET_HAS_WIDGET_DROPDOWN) || REFLET_HAS_WIDGET_DROPDOWN
 #include <reflet_kits/standard/controls/dropdown.h>
 #endif
+#if !defined(REFLET_HAS_WIDGET_ALPHA_CROSSFADE) || REFLET_HAS_WIDGET_ALPHA_CROSSFADE
+#include <reflet_kits/standard/transitions/alpha_crossfade.h>
+#endif
+#if !defined(REFLET_HAS_WIDGET_ALPHA_FADE_OVERLAY) || REFLET_HAS_WIDGET_ALPHA_FADE_OVERLAY
+#include <reflet_kits/standard/transitions/alpha_fade_overlay.h>
+#endif
+#if !defined(REFLET_HAS_WIDGET_ANIMATED_OPACITY) || REFLET_HAS_WIDGET_ANIMATED_OPACITY
+#include <reflet_kits/standard/transitions/animated_opacity.h>
+#endif
+#if !defined(REFLET_HAS_WIDGET_FADING_EDGE) || REFLET_HAS_WIDGET_FADING_EDGE
+#include <reflet_kits/standard/transitions/fading_edge.h>
+#endif
 
 namespace reflet::kit {
 
@@ -65,6 +77,18 @@ namespace reflet::kit {
 #endif
 #if !defined(REFLET_HAS_WIDGET_DROPDOWN) || REFLET_HAS_WIDGET_DROPDOWN
     using Dropdown = reflet::Dropdown;
+#endif
+#if !defined(REFLET_HAS_WIDGET_ALPHA_CROSSFADE) || REFLET_HAS_WIDGET_ALPHA_CROSSFADE
+    using AlphaCrossfade = reflet::AlphaCrossfade;
+#endif
+#if !defined(REFLET_HAS_WIDGET_ALPHA_FADE_OVERLAY) || REFLET_HAS_WIDGET_ALPHA_FADE_OVERLAY
+    using AlphaFadeOverlay = reflet::AlphaFadeOverlay;
+#endif
+#if !defined(REFLET_HAS_WIDGET_ANIMATED_OPACITY) || REFLET_HAS_WIDGET_ANIMATED_OPACITY
+    using AnimatedOpacity = reflet::AnimatedOpacity;
+#endif
+#if !defined(REFLET_HAS_WIDGET_FADING_EDGE) || REFLET_HAS_WIDGET_FADING_EDGE
+    using FadingEdge = reflet::FadingEdge;
 #endif
     using Theme = reflet::WindowTheme;
 

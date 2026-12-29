@@ -1,6 +1,6 @@
 #include <reflet_graphics/animation/easing.h>
-#include <reflet_kits/standard/controls/dropdown.h>
 #include <reflet_kits/foundation/primitives/control_event_utils.h>
+#include <reflet_kits/standard/controls/dropdown.h>
 
 #include <cmath>
 

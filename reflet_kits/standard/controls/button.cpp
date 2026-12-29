@@ -1,5 +1,5 @@
-#include <reflet_kits/standard/controls/button.h>
 #include <reflet_kits/foundation/primitives/control_event_utils.h>
+#include <reflet_kits/standard/controls/button.h>
 
 #if !REFLET_BUTTON_HAS_STATE_MACHINE
 #include <array>

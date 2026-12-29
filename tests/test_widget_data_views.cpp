@@ -1,3 +1,4 @@
+#include <reflet_tests/internal/test_font_fixture.h>
 #include <reflet_tests/internal/test_framework.h>
 
 #include <gtest/gtest.h>
@@ -9,11 +10,16 @@
 #include <reflet_kits/standard/views/tree_view.h>
 #include <reflet_kits/standard/views/virtual_list_view.h>
 #include <reflet_resources.h>
+#include <reflet_ui/frame/overlay_layer.h>
+#include <reflet_ui/input/event_router.h>
 #include <reflet_ui/input/events.h>
+#include <reflet_ui/input/focus_manager.h>
 
 #include <array>
 #include <cstddef>
+#include <string>
 #include <string_view>
+#include <vector>
 
 using namespace reflet;
 
@@ -361,7 +367,7 @@ TEST(DataViewsTextAtlasTest, DrawLabelsWithCpuFontAtlasZeroAlloc) {
   GTEST_SKIP() << "Requires FreeType or runtime MSDF generation";
 #else
   FontAtlas atlas;
-  ASSERT_TRUE(atlas.initializeDefault(false, 512));
+  ASSERT_TRUE(reflet::test::initTestFont(atlas, false, 512));
   Font font(&atlas, 13.0f);
 
   VirtualListView list;
@@ -450,4 +456,146 @@ TEST(VirtualListViewTest, VariableRowHeightsFenwickScrollAndVisibleRange) {
     list.draw(canvas);
   }
   EXPECT_GT(canvas.instanceCount(), 0u);
+}
+
+TEST(VirtualListViewTest, StableKeySelectionAndAnchorPreservationUI33UI34UI35) {
+  std::vector<uint64_t> ids = {101u, 102u, 103u, 104u, 105u, 106u};
+  VirtualListView list;
+  list.bounds(0.0f, 0.0f, 240.0f, 96.0f);
+  list.setRowHeight(32.0f);
+  list.setKeyProvider([&ids](std::size_t idx) -> uint64_t { return idx < ids.size() ? ids[idx] : 0u; });
+  list.setItemCount(ids.size());
+
+  list.setSelectedIndex(2u);
+  EXPECT_EQ(list.selectedKey(), 103u);
+
+  // Insert two items above the selected row and reconcile by stable key.
+  ids.insert(ids.begin(), {99u, 100u});
+  list.setItemCount(ids.size());
+  EXPECT_TRUE(list.reconcileSelectionByKey());
+  EXPECT_EQ(list.selectedIndex(), 4u);
+  EXPECT_EQ(list.selectedKey(), 103u);
+
+  // Capture top-visible anchor, grow height of an earlier row above viewport, and restore anchor.
+  list.setVariableRowHeights(true);
+  list.setScrollY(128.0f);  // top row = index 4 (id 103), offset 0
+  const auto anchor = list.captureScrollAnchor();
+  EXPECT_TRUE(anchor.valid);
+  EXPECT_EQ(anchor.key, 103u);
+  list.setRowHeightAt(0u, 80.0f);
+  list.restoreScrollAnchor(anchor);
+  EXPECT_FLOAT_EQ(list.scrollY(), 176.0f);  // shifted exactly by +48px
+
+  // Delete selected item and verify key reconciliation clears stale selection cleanly.
+  ids.erase(ids.begin() + 4);
+  list.setItemCount(ids.size());
+  EXPECT_FALSE(list.selectedIndex().has_value());
+  EXPECT_FALSE(list.selectedKey().has_value());
+}
+
+TEST(Todo3AcceptanceTest, EndToEndModalInsertDeleteFocusAnchorAndSemantics) {
+  struct RowItem {
+    uint64_t key{0u};
+    float height{28.0f};
+    std::string label{};
+  };
+  std::vector<RowItem> rows = {
+      {10u, 28.0f, "Alpha"}, {20u, 40.0f, "Beta"},    {30u, 32.0f, "Gamma — Selected"},
+      {40u, 52.0f, "Delta"}, {50u, 28.0f, "Epsilon"}, {60u, 36.0f, "Zeta"},
+  };
+
+  Frame root;
+  root.bounds(0.0f, 0.0f, 320.0f, 120.0f);
+
+  VirtualListView list;
+  list.bounds(0.0f, 0.0f, 320.0f, 120.0f);
+  list.setRowHeight(28.0f);
+  list.setVariableRowHeights(true);
+  list.setKeyProvider([&rows](std::size_t idx) -> uint64_t { return idx < rows.size() ? rows[idx].key : 0u; });
+  list.setLabelProvider([&rows](std::size_t idx) -> std::string_view {
+    return idx < rows.size() ? std::string_view(rows[idx].label) : std::string_view{};
+  });
+  list.setItemCount(rows.size());
+  for (std::size_t i = 0u; i < rows.size(); ++i) {
+    list.setRowHeightAt(i, rows[i].height);
+  }
+  root.addChild(&list);
+
+  // Focus list and select key=30 ("Gamma — Selected"), then scroll so it sits anchored.
+  FocusManager focus;
+  focus.setRoot(&root);
+  focus.setFocus(&list);
+  ASSERT_EQ(focus.focusedFrame(), &list);
+  list.setSelectedIndex(2u);
+  list.scrollToIndex(2u);
+  const auto saved_anchor = list.captureScrollAnchor();
+  ASSERT_TRUE(saved_anchor.valid);
+  ASSERT_TRUE(list.selectedKey().has_value());
+  EXPECT_EQ(*list.selectedKey(), 30u);
+
+  // Set semantic label matching selected item.
+  list.accessibleLabel(rows[*list.selectedIndex()].label);
+  EXPECT_EQ(list.accessibleLabel(), "Gamma — Selected");
+
+  // Open modal dialog over list with trap_focus enabled.
+  OverlayLayer overlays;
+  overlays.setViewportBounds(root.bounds());
+  overlays.setFocusManager(&focus);
+
+  Frame dialog;
+  dialog.bounds(40.0f, 16.0f, 240.0f, 88.0f);
+  dialog.accessibleRole(AccessibleRole::Container).accessibleLabel("Edit Item Dialog");
+  Frame dialog_btn;
+  dialog_btn.bounds(60.0f, 40.0f, 80.0f, 32.0f);
+  dialog_btn.accessibleRole(AccessibleRole::Button).accessibleLabel("OK");
+  dialog.addChild(&dialog_btn);
+
+  ASSERT_TRUE(overlays.push(&dialog, OverlayOptions{
+                                         .modal = true,
+                                         .dismiss_on_outside_click = true,
+                                         .dismiss_on_escape = true,
+                                         .trap_focus = true,
+                                     }));
+  EXPECT_TRUE(overlays.hasModal());
+
+  // Scenario A: insert two rows above viewport while modal is open.
+  rows.insert(rows.begin(), {
+                                {1u, 30.0f, "Inserted Top A"},
+                                {2u, 42.0f, "Inserted Top B"},
+                            });
+  list.setItemCount(rows.size());
+  for (std::size_t i = 0u; i < rows.size(); ++i) {
+    list.setRowHeightAt(i, rows[i].height);
+  }
+  EXPECT_TRUE(list.reconcileSelectionByKey());
+  list.restoreScrollAnchor(saved_anchor);
+  ASSERT_TRUE(list.selectedIndex().has_value());
+  EXPECT_EQ(*list.selectedIndex(), 4u);
+  ASSERT_TRUE(list.selectedKey().has_value());
+  EXPECT_EQ(*list.selectedKey(), 30u);
+  EXPECT_EQ(rows[*list.selectedIndex()].label, "Gamma — Selected");
+
+  // Close modal via pop: focus restores cleanly to live list, zero lingering captures.
+  ASSERT_EQ(overlays.pop(), &dialog);
+  EXPECT_FALSE(overlays.hasModal());
+  EXPECT_EQ(focus.focusedFrame(), &list);
+  EventRouter::cancelCaptures(root);
+  EXPECT_EQ(root.mouseCapture(), nullptr);
+  EXPECT_EQ(root.touchCapture(), nullptr);
+
+  // Scenario B: open modal again, delete the selected row (key=30), and close modal.
+  ASSERT_TRUE(overlays.push(&dialog, OverlayOptions{.modal = true, .trap_focus = true}));
+  rows.erase(rows.begin() + 4);
+  list.setItemCount(rows.size());
+  for (std::size_t i = 0u; i < rows.size(); ++i) {
+    list.setRowHeightAt(i, rows[i].height);
+  }
+  EXPECT_FALSE(list.reconcileSelectionByKey());
+  EXPECT_FALSE(list.selectedIndex().has_value());
+  EXPECT_FALSE(list.selectedKey().has_value());
+  ASSERT_EQ(overlays.pop(), &dialog);
+  EXPECT_EQ(focus.focusedFrame(), &list);
+  EventRouter::cancelCaptures(root);
+  EXPECT_EQ(root.mouseCapture(), nullptr);
+  EXPECT_EQ(root.touchCapture(), nullptr);
 }

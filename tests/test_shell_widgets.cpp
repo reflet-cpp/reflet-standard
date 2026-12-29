@@ -428,4 +428,3 @@ TEST(SystemTrayIntegrationTest, TrayModelIconTrayMenuWidgetAndCustomRefletPopupC
     EXPECT_FALSE(tray.isCustomPopupOpen());
   }
 }
-

@@ -43,6 +43,17 @@ namespace reflet {
     using LabelProvider = Callback<std::string_view(std::size_t index)>;
     /// @brief Callback invoked on row selection or double-click activation.
     using SelectionCallback = Callback<void(std::size_t index)>;
+    /// @brief Optional callback returning a stable identity key for row `index` (UI33/UI34).
+    using KeyProvider = Callback<uint64_t(std::size_t index)>;
+
+    /// @brief Saved top-visible-row scroll anchor for variable-height updates (UI34).
+    struct ScrollAnchor {
+      std::size_t index{0u};
+      uint64_t key{0u};
+      float offset_px{0.0f};
+      bool has_key{false};
+      bool valid{false};
+    };
 
     /// @brief Constructs an empty VirtualListView with integrated vertical scrollbar.
     VirtualListView() noexcept;
@@ -173,6 +184,32 @@ namespace reflet {
       return *this;
     }
 
+    /// @brief Registers an optional stable row-key provider preserving selection across edits/reorders (UI33).
+    VirtualListView& setKeyProvider(KeyProvider cb) noexcept {
+      key_provider_ = std::move(cb);
+      if (key_provider_ && selected_index_.has_value() && *selected_index_ < item_count_) {
+        selected_key_ = key_provider_(*selected_index_);
+      } else if (!key_provider_) {
+        selected_key_.reset();
+      }
+      return *this;
+    }
+
+    /// @brief Returns the currently selected stable row key when a `KeyProvider` is bound.
+    [[nodiscard]] std::optional<uint64_t> selectedKey() const noexcept {
+      return selected_key_;
+    }
+
+    /// @brief Reconciles `selected_index_` against `selected_key_` after insert/delete/sort/filter (UI33).
+    /// Returns true if the selected item is still present.
+    bool reconcileSelectionByKey() noexcept;
+
+    /// @brief Captures the top visible row and pixel offset for anchor-preserving updates (UI34).
+    [[nodiscard]] ScrollAnchor captureScrollAnchor() const noexcept;
+
+    /// @brief Restores scroll position from a previously captured `ScrollAnchor` (UI34).
+    VirtualListView& restoreScrollAnchor(const ScrollAnchor& anchor) noexcept;
+
     /// @brief Returns a mutable reference to the vertical ScrollBar.
     [[nodiscard]] ScrollBar& verticalScrollBar() noexcept {
       return v_scroll_bar_;
@@ -290,7 +327,10 @@ namespace reflet {
     float row_height_{kDefaultRowHeight};
     float scroll_y_{0.0f};
     std::optional<std::size_t> selected_index_{std::nullopt};
+    std::optional<uint64_t> selected_key_{std::nullopt};
     std::optional<std::size_t> hovered_index_{std::nullopt};
+    std::optional<std::size_t> pressed_index_{std::nullopt};
+    std::optional<uint64_t> pressed_key_{std::nullopt};
 
     mutable LazyPtr<Font> font_override_{};
     Color bg_color_{palette::kSurfacePanel};
@@ -314,6 +354,7 @@ namespace reflet {
 
     RowDrawCallback row_draw_cb_{};
     LabelProvider label_provider_{};
+    KeyProvider key_provider_{};
     SelectionCallback on_select_{};
     SelectionCallback on_double_click_{};
   };
